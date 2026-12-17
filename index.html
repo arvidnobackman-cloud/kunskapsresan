@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kunskapsresan</title>
+<meta name="claude:search" content="En lärapp där man klättrar från nivå 1 till nivå 100 i fyra ämnen: kvantfysik, kemi, astronomi och matematik. Varje nivå har en lektion och ett quiz som låser upp nästa nivå, och man kan ställa egna följdfrågor. Mörk rymdinspirerad design med nivåkarta och framstegsmätare, som en spelifierad kurs eller lärstege.">
+<style>
+  :root {
+    --bg: #0b0e1a;
+    --panel: #151a2e;
+    --panel2: #1d2340;
+    --text: #e8ebf7;
+    --muted: #9aa3c7;
+    --line: #2a3156;
+    --good: #2fbf71;
+    --bad: #ff5c6c;
+    --accent: #4f8cff;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.55; }
+  body { min-height: 100vh; }
+  #stjarnor { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+  main { position: relative; z-index: 1; max-width: 920px; margin: 0 auto; padding: 20px 16px 80px; }
+  h1, h2, h3 { line-height: 1.2; margin: 0 0 .4em; }
+  h1 { font-size: 1.9rem; letter-spacing: -.01em; }
+  p { margin: 0 0 .9em; }
+  button { font: inherit; cursor: pointer; border: 0; border-radius: 10px; padding: 10px 16px;
+    background: var(--panel2); color: var(--text); transition: transform .08s, background .15s; }
+  button:hover { background: #262e55; }
+  button:active { transform: scale(.98); }
+  button:disabled { opacity: .5; cursor: default; }
+  button.primar { background: var(--accent); color: #fff; font-weight: 600; }
+  button.primar:hover { filter: brightness(1.1); }
+  button:focus-visible, .ruta:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .topp { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+  .topp .tillbaka { padding: 8px 12px; }
+  .ingress { color: var(--muted); font-size: 1.05rem; max-width: 60ch; }
+  .kort-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-top: 18px; }
+  .amneskort { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 18px; text-align: left; display: flex; flex-direction: column; gap: 8px; }
+  .amneskort:hover { background: var(--panel2); }
+  .amneskort .ikon { font-size: 2rem; width: 52px; height: 52px; border-radius: 12px; display: grid; place-items: center; }
+  .amneskort .namn { font-size: 1.2rem; font-weight: 700; }
+  .amneskort .rang { color: var(--muted); font-size: .9rem; }
+  .mätare { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; }
+  .mätare > div { height: 100%; border-radius: 99px; transition: width .4s; }
+  .total { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; margin-top: 18px;
+    display: flex; gap: 18px; flex-wrap: wrap; align-items: center; }
+  .total .siffra { font-size: 1.6rem; font-weight: 800; }
+  .total .etikett { color: var(--muted); font-size: .85rem; }
+  .niva-sektion { margin-top: 22px; }
+  .niva-sektion h3 { font-size: 1rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+  .karta { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .ruta { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px; text-align: left;
+    min-height: 74px; display: flex; flex-direction: column; gap: 2px; font-size: .85rem; }
+  .ruta .nr { font-weight: 800; font-size: .95rem; }
+  .ruta .titel { color: var(--muted); }
+  .ruta.klar { border-color: var(--good); }
+  .ruta.klar .nr::after { content: " ✓"; color: var(--good); }
+  .ruta.aktuell { border-width: 2px; box-shadow: 0 0 0 3px rgba(79,140,255,.18); }
+  .ruta.last { opacity: .45; }
+  .ruta.last .nr::after { content: " 🔒"; font-size: .75rem; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin-top: 14px; }
+  .panel h2 { font-size: 1.3rem; }
+  .lektion p { white-space: pre-wrap; }
+  .lektion ul { margin: 0 0 .8em; padding-left: 1.2em; }
+  .faktaruta { background: var(--panel2); border-left: 4px solid var(--accent); border-radius: 8px; padding: 12px 14px; margin: 12px 0; }
+  .faktaruta strong { display: block; margin-bottom: 4px; }
+  .etikett-niva { display: inline-block; font-size: .8rem; padding: 3px 10px; border-radius: 99px; background: var(--panel2); color: var(--muted); }
+  .laddar { display: flex; align-items: center; gap: 12px; color: var(--muted); padding: 30px 0; }
+  .snurr { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: snurr .9s linear infinite; }
+  @keyframes snurr { to { transform: rotate(360deg); } }
+  .fraga { margin-bottom: 18px; }
+  .fraga .ftext { font-weight: 600; margin-bottom: 8px; }
+  .alternativ { display: grid; gap: 6px; }
+  .alternativ button { text-align: left; background: var(--panel2); border: 1px solid var(--line); }
+  .alternativ button.vald { border-color: var(--accent); background: #22305e; }
+  .alternativ button.ratt { border-color: var(--good); background: #173a2a; }
+  .alternativ button.fel { border-color: var(--bad); background: #3e1a22; }
+  .forklaring { margin-top: 8px; color: var(--muted); font-size: .92rem; }
+  .knapprad { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .resultat { font-size: 1.2rem; font-weight: 700; }
+  .chatt { display: flex; flex-direction: column; gap: 10px; margin: 10px 0; }
+  .bubbla { padding: 10px 14px; border-radius: 12px; white-space: pre-wrap; max-width: 90%; }
+  .bubbla.jag { background: #22305e; align-self: flex-end; }
+  .bubbla.claude { background: var(--panel2); align-self: flex-start; }
+  .chattform { display: flex; gap: 8px; }
+  .chattform input { flex: 1; font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); min-width: 0; }
+  .fel-text { color: var(--bad); }
+  .notis { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--good); color: #06210f; font-weight: 700;
+    padding: 12px 20px; border-radius: 12px; z-index: 10; box-shadow: 0 6px 30px rgba(0,0,0,.4); }
+  .liten { font-size: .85rem; color: var(--muted); }
+  @media (max-width: 520px) { h1 { font-size: 1.5rem; } .panel { padding: 16px; } }
+</style>
+</head>
+<body>
+<canvas id="stjarnor"></canvas>
+<main id="app"></main>
+<script src="kurser.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
